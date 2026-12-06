@@ -1,16 +1,17 @@
 import streamlit as st
-from openai import OpenAI
 import os
 
-# Hunting Buddy AI
-# Safety-first hunting information only.
-# No detailed weapon use or hunting methods involving firearms or bows.
+# Simple Hunting Buddy AI - Starter App
+# Focuses on safety, regulations, ethics, seasons, and general tips.
+# IMPORTANT: Does not provide detailed methods for using weapons.
+# Always check local laws and hunt with adult supervision if under 18.
 
 st.set_page_config(page_title="Hunting Buddy AI", page_icon="🏹")
 
 st.title("Hunting Buddy AI")
 st.write("Your guide to safe, legal, and ethical hunting. Ask about seasons, safety, regulations, or tips.")
 
+# System prompt for the AI (use with your LLM API)
 SYSTEM_PROMPT = """
 You are Hunting Buddy, a helpful AI for hunters of all ages. Provide accurate, safety-first information on hunting.
 
@@ -24,66 +25,45 @@ Rules:
 - Do NOT give step-by-step killing or field dressing instructions that involve weapons.
 - Redirect any weapon use questions to professional training or official resources.
 - Keep responses family-friendly, clear, and educational.
+- Cite sources when possible, like state DNR sites.
 """
 
+# Sidebar for info
 with st.sidebar:
     st.header("About")
-    st.write("Starter app for Hunting Buddy AI.")
+    st.write("This is a starter app for your Hunting Buddy AI.")
+    st.write("**Focus areas:**")
     st.markdown("""
-    **Focus areas:**
     - Safety and laws
     - Seasons and regulations
     - Ethics and conservation
     - General tips
     """)
-    st.info("Always follow local laws. Many states allow youth hunting with adult supervision.")
+    st.info("Always follow local laws. Ages vary by state — many allow youth hunting with adult supervision.")
 
-@st.cache_resource
-def get_client():
-    api_key = st.secrets.get("XAI_API_KEY") or os.getenv("XAI_API_KEY")
-    if not api_key:
-        return None
-    return OpenAI(
-        api_key=api_key,
-        base_url="https://api.x.ai/v1"
-    )
-
-client = get_client()
-
+# Chat interface
 if "messages" not in st.session_state:
     st.session_state.messages = [
-        {"role": "assistant", "content": "Hi! I'm your Hunting Buddy. What would you like to know about safe and legal hunting?"}
+        {"role": "assistant", "content": "Hi! I'm your Hunting Buddy. What would you like to know about safe and legal hunting? Try asking about seasons, safety tips, or regulations in your state."}
     ]
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
+# User input
 if prompt := st.chat_input("Ask about hunting..."):
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    if client is None:
-        response = "**Setup needed:** Add your XAI_API_KEY in Streamlit Secrets, then refresh the page."
-    else:
-        try:
-            completion = client.chat.completions.create(
-                model="grok-4.7",
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    *[{"role": m["role"], "content": m["content"]} for m in st.session_state.messages]
-                ],
-                max_tokens=600,
-                temperature=0.7
-            )
-            response = completion.choices[0].message.content
-        except Exception as e:
-            response = f"**Error:** {str(e)}\n\nCheck that your API key is correct in Secrets and that you have credits."
+    # Placeholder response - replace with real LLM call using your API key
+    # Example: use openai or xAI API with SYSTEM_PROMPT
+    response = f"**Safety reminder:** Always check your state's official wildlife site for current rules. Hunting ages and supervision rules vary — many states allow young hunters with a licensed adult.\n\nFor your question about '{prompt}': This starter uses a placeholder. Connect an LLM API (like Grok or OpenAI) to give full answers based on the system prompt in the code.\n\n**General tip:** Complete a hunter education course. Focus on conservation and ethical practices."
 
     st.session_state.messages.append({"role": "assistant", "content": response})
     with st.chat_message("assistant"):
         st.markdown(response)
 
 st.divider()
-st.caption("Educational only. Always follow official hunting regulations and complete hunter education.")
+st.caption("Starter code for educational purposes. Not a substitute for official training or regulations. User is responsible for compliance with all laws.")
